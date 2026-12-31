@@ -1,0 +1,13 @@
+export default async function handler(req,res){
+ const services=["mtn_sme","mtn_gifting","airtel_sme","airtel_gifting","airtel_cg","glo_sme","glo_cg","glo_gifting","etisalat_sme","t2_sme"];
+ let out=[];
+ for(const s of services){
+  try{
+   const r=await fetch("https://api.gsubz.com/api/plans/?service="+s);
+   const j=await r.json();
+   const plans=j.plans||j.data||[];
+   plans.forEach(p=>out.push({service:s,name:p.name,value:p.value,cost:Number(p.api_price||p.price),price:Number(p.api_price||p.price)+200}));
+  }catch(e){}
+ }
+ res.json({plans:out});
+}

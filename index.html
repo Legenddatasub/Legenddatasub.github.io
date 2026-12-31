@@ -1,36 +1,27 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Legend Data</title>
-<style>
-body{margin:0;font-family:Arial;background:#0a0a0a;color:#fff}
-header{background:#111;padding:18px;text-align:center;border-bottom:3px solid #ffcc00}
-h1{margin:0;color:#ffcc00}
-.tabs,.cats{display:flex;gap:8px;overflow:auto;padding:12px}
-button{border:0;border-radius:20px;padding:10px 16px;font-weight:bold}
-.tab{background:#222;color:#fff}.tab.active,.cat.active{background:#ffcc00;color:#000}
-.cat{background:#1c1c1c;color:#ffcc00;border:1px solid #ffcc00}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
-.card{background:#161616;border:1px solid #333;border-radius:14px;padding:16px;text-align:center}
-.size{font-size:22px;font-weight:bold}.price{color:#ffcc00;font-size:20px;font-weight:bold;margin:8px}
-.days{color:#aaa;font-size:13px}.buy{background:#ffcc00;width:100%;margin-top:10px}
-.wa{position:fixed;right:16px;bottom:16px;background:#25D366;color:#fff;padding:14px 18px;border-radius:30px;text-decoration:none;font-weight:bold}
-</style></head><body>
-<header><h1>⚡ Legend Data</h1><p>Cheap Data • Fast Delivery</p></header>
-<div class="tabs" id="tabs"></div><div class="cats" id="cats"></div><div class="grid" id="grid"></div>
-<a class="wa" href="https://wa.me/2349012614970">💬 WhatsApp Us</a>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGEND DATA SUB</title><script src="https://js.paystack.co/v1/inline.js"></script>
+<style>body{font-family:Arial;background:#07111f;color:#fff;margin:0;padding:16px}input,select,button{width:100%;padding:14px;margin:7px 0;border-radius:10px;border:0;font-size:16px}button{background:#00c853;color:#fff;font-weight:bold}.card{background:#10233d;padding:16px;border-radius:16px;margin:12px 0}.plan{background:#fff;color:#111}.tab{width:48%;background:#1e3a5f}.active{background:#00c853}</style></head>
+<body><h1>👑 LEGEND DATA SUB</h1><p>Cheap Data & Airtime, Instant Delivery</p>
+<div id="login" class="card"><h2>Login</h2><input id="name" placeholder="Your name"><input id="email" placeholder="Email"><input id="myphone" placeholder="Your phone number"><button onclick="login()">LOGIN</button></div>
+<div id="app" style="display:none"><div class="card"><b id="welcome"></b><button onclick="logout()">Logout</button></div>
+<button class="tab active" id="tdata" onclick="show('data')">DATA</button><button class="tab" id="tair" onclick="show('air')">AIRTIME</button>
+<div id="data"><select id="network" onchange="render()"><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="etisalat">T2</option></select><input id="dphone" placeholder="Phone to receive data"><div id="plans">Loading plans...</div></div>
+<div id="air" style="display:none"><select id="anet"><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="etisalat">T2</option></select><input id="aphone" placeholder="Phone to receive airtime"><input id="aamount" type="number" placeholder="Airtime amount e.g. 500"><p id="aprice"></p><button onclick="buyAirtime()">BUY AIRTIME</button></div></div>
 <script>
-const plans={
-MTN:{SME:[["500MB",245,30],["1GB",430,30],["2GB",950,30],["3GB",1400,30],["5GB",2300,30],["10GB",4550,30]],DAILY:[["110MB",130,1],["230MB",230,1],["1GB",430,1],["2.5GB",950,2]],WEEKLY:[["1GB",650,7],["1.5GB",950,7],["2GB",1250,7],["6GB",3150,7]],MONTHLY:[["1.5GB",1450,30],["2GB",1750,30],["3GB",2350,30],["5GB",3650,30],["10GB",6650,30]]},
-Glo:{SME:[["500MB",240,30],["1GB",410,30],["2GB",770,30],["3GB",1070,30],["5GB",1720,30],["10GB",3370,30]],DAILY:[["300MB",170,1],["1GB",430,1],["2GB",730,2]],WEEKLY:[["1.25GB",800,7],["2.5GB",1250,7],["7GB",2850,7]],MONTHLY:[["1.35GB",1250,30],["3GB",2150,30],["5GB",3250,30],["10GB",5750,30]]},
-Airtel:{SME:[["500MB",280,30],["1GB",460,30],["2GB",920,30],["5GB",2200,30]],DAILY:[["100MB",130,1],["300MB",250,1],["1GB",430,1],["2GB",800,2]],WEEKLY:[["1.5GB",950,7],["2GB",1250,7],["6GB",3150,7]],MONTHLY:[["1.5GB",1450,30],["3GB",2350,30],["5GB",3650,30],["10GB",6650,30]]},
-T2:{SME:[["1GB",400,30],["2GB",800,30],["5GB",2000,30]],DAILY:[["1GB",400,1]],WEEKLY:[["2GB",1000,7]],MONTHLY:[["5GB",3000,30]]}};
-let net="MTN",cat="SME";
-function render(){
-tabs.innerHTML=Object.keys(plans).map(n=>`<button class="tab ${n==net?'active':''}" onclick="net='${n}';cat='SME';render()">${n}</button>`).join("");
-cats.innerHTML=Object.keys(plans[net]).map(c=>`<button class="cat ${c==cat?'active':''}" onclick="cat='${c}';render()">${c}</button>`).join("");
-grid.innerHTML=plans[net][cat].map(p=>`<div class="card"><div class="size">${p[0]}</div><div class="price">₦${p[1].toLocaleString()}</div><div class="days">${p[2]} Days • ${net} ${cat}</div><button class="buy" onclick="buy('${p[0]}',${p[1]})">BUY NOW</button></div>`).join("");}
-function buy(size,price){let phone=prompt("Enter phone number to receive data:");if(!phone)return;
-let msg=`Hello Legend Data, I want to buy ${net} ${cat} ${size} for ₦${price}. Phone: ${phone}`;
-window.open("https://wa.me/2349012614970?text="+encodeURIComponent(msg));}
-render();
+let user=JSON.parse(localStorage.getItem("legendUser")||"null"),plans=[],pk="";
+fetch("/api/config").then(r=>r.json()).then(j=>pk=j.paystackPublicKey);
+fetch("/api/plans").then(r=>r.json()).then(j=>{plans=j.plans;render()});
+function login(){user={name:nameEl.value,email:emailEl.value,phone:myphone.value};if(!user.name||!user.email)return alert("Enter name and email");localStorage.setItem("legendUser",JSON.stringify(user));start()}
+const nameEl=document.getElementById("name"),emailEl=document.getElementById("email");
+function start(){if(!user)return;loginDiv.style.display="none";app.style.display="block";welcome.innerText="Welcome, "+user.name;dphone.value=user.phone;aphone.value=user.phone}
+const loginDiv=document.getElementById("login");start();
+function logout(){localStorage.removeItem("legendUser");location.reload()}
+function show(x){data.style.display=x=="data"?"block":"none";air.style.display=x=="air"?"block":"none";tdata.className="tab "+(x=="data"?"active":"");tair.className="tab "+(x=="air"?"active":"")}
+function render(){let n=network.value;let list=plans.filter(p=>p.service.startsWith(n));plansDiv.innerHTML=list.length?list.map((p,i)=>`<div class="card"><b>${p.name}</b><br>${p.service}<h3>₦${p.price}</h3><button onclick="buyData('${p.service}','${p.value}',${p.price})">BUY NOW</button></div>`).join(""):"No plan available now"}
+const plansDiv=document.getElementById("plans");
+aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+(Number(aamount.value)+50)):"";
+function pay(price,cb){let ref="LGD"+Date.now();PaystackPop.setup({key:pk,email:user.email,amount:price*100,ref:ref,callback:r=>cb(r.reference),onClose:()=>alert("Payment cancelled")}).openIframe()}
+async function deliver(body){alert("Payment successful, delivering...");let r=await fetch("/api/buy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j=await r.json();alert(j.message||j.status||JSON.stringify(j))}
+function buyData(service,value,price){if(dphone.value.length<11)return alert("Enter correct phone");pay(price,ref=>deliver({reference:ref,phone:dphone.value,service,value,type:"data"}))}
+function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");pay(amt+50,ref=>deliver({reference:ref,phone:aphone.value,service:anet.value,type:"airtime",amount:amt}))}
 </script></body></html>

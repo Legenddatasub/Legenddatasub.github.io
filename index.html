@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LEGEND DATA SUB</title><script src="https://js.paystack.co/v1/inline.js"></script>
+<title>LEGEND DATA SUB</title><script src="https://js.paystack.co/v2/inline.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{font-family:Arial;background:#050b16;color:#fff;margin:0;padding:16px}
@@ -92,12 +92,12 @@ aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamoun
 async function token(){let {data}=await sb.auth.getSession();return data.session.access_token}
 function fundWallet(){alert("Paystack:"+typeof PaystackPop+" pk:"+pk);window.onerror=function(m){alert("ERR:"+m)};
  let amt=Number(fundAmount.value);if(amt<100)return alert("Minimum fund na ₦100");alert("email:"+user.email+" amt:"+amt);
- PaystackPop.setup({key:'pk_live_d3b1560ec400005b7a23582cb783a22cb8b24fa7',email:user.email,amount:amt*100,ref:"FUND"+Date.now(),
+ new PaystackPop().newTransaction({key:'pk_live_d3b1560ec400005b7a23582cb783a22cb8b24fa7',email:user.email,amount:amt*100, reference:"FUND"+Date.now(),
  metadata:{user_id:user.id},
- callback:async r=>{
+ onSuccess:async r=>{
   let res=await fetch("/api/fund",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify({reference:r.reference})});
   let j=await res.json();alert(j.status?"Wallet funded ✅":"Failed: "+JSON.stringify(j));refreshBalance();
- },onClose:()=>alert("Payment cancelled")}).openIframe();
+ },onCancel:()=>alert("Payment cancelled")});
 }
 async function deliver(body){
  if(!confirm("Collect money from wallet?"))return;

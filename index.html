@@ -90,7 +90,7 @@ function render(){
 function selectPlan(service,value,price,size){selected={id:service+"|"+value,service,value,price,size};render()}
 aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamount.value).toLocaleString()+" from wallet"):"";
 async function token(){let {data}=await sb.auth.getSession();return data.session.access_token}
-function fundWallet(){
+function fundWallet(){alert("Paystack:"+typeof PaystackPop+" pk:"+pk);
  let amt=Number(fundAmount.value);if(amt<100)return alert("Minimum fund na ₦100");
  PaystackPop.setup({key:pk,email:user.email,amount:amt*100,ref:"FUND"+Date.now(),
  metadata:{user_id:user.id},

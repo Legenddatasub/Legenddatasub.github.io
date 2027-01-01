@@ -5,12 +5,15 @@ export default async function handler(req,res){
  const pj=await v.json();
  if(!pj.status||pj.data.status!=="success")return res.status(400).json({error:"Payment not verified"});
  let expected,plan=value,amt="";
- if(type==="airtime"){expected=(Number(amount)+50)*100;plan="";amt=amount;}
+ if(type==="airtime"){expected=Number(amount)*100;plan="";amt=amount;}
  else{
   const r=await fetch("https://api.gsubz.com/api/plans/?service="+service);
   const j=await r.json();const p=(j.plans||[]).find(x=>String(x.value)===String(value));
   if(!p)return res.status(400).json({error:"Plan not found"});
-  expected=(Number(p.api_price||p.price)+200)*100;
+  const cost=Math.ceil(Number(p.api_price||p.price));
+  let profit=cost<=500?50:cost<=1500?80:cost<=3000?120:200;
+  let price=Math.ceil((cost+profit)/10)*10;
+  expected=price*100;
  }
  if(pj.data.amount<expected)return res.status(400).json({error:"Amount too small"});
  const form=new FormData();

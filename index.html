@@ -1,5 +1,6 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LEGEND DATA SUB</title><script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{font-family:Arial;background:#050b16;color:#fff;margin:0;padding:16px}
 input,button{width:100%;padding:14px;margin:7px 0;border-radius:12px;border:0;font-size:16px}
@@ -17,9 +18,18 @@ button{background:#00c853;color:#fff;font-weight:bold}.card{background:#0d1b2e;p
 .price{font-weight:bold}.badge{display:inline-block;background:#13263f;color:#7ee2a8;font-size:10px;padding:3px 7px;border-radius:10px;margin-top:6px}
 </style></head><body>
 <h1>👑 LEGEND DATA SUB</h1><p>Cheap Data & Airtime, Instant Delivery</p>
-<div id="login" class="card"><h2>Login</h2><input id="name" placeholder="Your name"><input id="email" placeholder="Email"><input id="myphone" placeholder="Your phone number"><button onclick="login()">LOGIN</button></div>
+<div id="login" class="card"><h2>Login / Create Account</h2>
+<input id="name" placeholder="Your name (new account only)">
+<input id="email" placeholder="Email">
+<input id="myphone" placeholder="Your phone number (new account only)">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<button onclick="signup()" style="background:#13263f">CREATE ACCOUNT</button></div>
 <div id="app" style="display:none">
-<div class="card"><b id="welcome"></b><button onclick="logout()">Logout</button></div>
+<div class="card"><b id="welcome"></b><h2>Wallet: ₦<span id="balance">0</span></h2>
+<input id="fundAmount" type="number" placeholder="Fund amount e.g. 1000">
+<button onclick="fundWallet()">FUND WALLET</button>
+<button onclick="logout()" style="background:#13263f">Logout</button></div>
 <button class="tab active" id="tdata" onclick="show('data')">DATA</button> <button class="tab" id="tair" onclick="show('air')">AIRTIME</button>
 <div id="data"><h3>Select Network</h3><div class="nets" id="nets"></div>
 <div class="filters" id="filters"></div><input id="dphone" placeholder="Phone to receive data">
@@ -27,15 +37,39 @@ button{background:#00c853;color:#fff;font-weight:bold}.card{background:#0d1b2e;p
 <button id="buyBtn" onclick="buyData()">SELECT PLAN</button></div>
 <div id="air" style="display:none"><h3>Select Network</h3><div class="nets" id="anets"></div>
 <input id="aphone" placeholder="Phone to receive airtime"><input id="aamount" type="number" placeholder="Airtime amount e.g. 500">
-<p id="aprice"></p><button onclick="buyAirtime()">BUY AIRTIME</button></div></div>
+<p id="aprice"></p><button onclick="buyAirtime()">BUY AIRTIME FROM WALLET</button></div></div>
 <script>
-let user=JSON.parse(localStorage.getItem("legendUser")||"null"),plans=[],pk="",network="mtn",anet="mtn",filter="ALL",selected=null;
+let sb=null,user=null,profile=null,plans=[],pk="",network="mtn",anet="mtn",filter="ALL",selected=null;
 const NETS=[["mtn","MTN"],["glo","GLO"],["airtel","AIRTEL"],["etisalat","T2"]];
-fetch("/api/config").then(r=>r.json()).then(j=>pk=j.paystackPublicKey);
+async function init(){
+ let j=await(await fetch("/api/config")).json();pk=j.paystackPublicKey;
+ sb=supabase.createClient(j.supabaseUrl,j.supabaseKey);
+ let {data}=await sb.auth.getSession();
+ if(data.session){user=data.session.user;await start()}
+}
 fetch("/api/plans").then(r=>r.json()).then(j=>{plans=j.plans;render()});
-function login(){user={name:document.getElementById("name").value,email:document.getElementById("email").value,phone:myphone.value};if(!user.name||!user.email)return alert("Enter name and email");localStorage.setItem("legendUser",JSON.stringify(user));start()}
-function start(){if(!user)return;document.getElementById("login").style.display="none";app.style.display="block";welcome.innerText="Welcome, "+user.name;dphone.value=user.phone;aphone.value=user.phone;drawNets()}
-function logout(){localStorage.removeItem("legendUser");location.reload()}
+async function signup(){
+ let {data,error}=await sb.auth.signUp({email:email.value,password:password.value,options:{data:{name:name.value,phone:myphone.value}}});
+ if(error)return alert(error.message);
+ if(data.session){user=data.session.user;await start()}else alert("Account created. Check email to confirm, then login.");
+}
+async function login(){
+ let {data,error}=await sb.auth.signInWithPassword({email:email.value,password:password.value});
+ if(error)return alert(error.message);
+ user=data.user;await start();
+}
+async function start(){
+ let {data}=await sb.from("profiles").select("*").eq("id",user.id).single();profile=data;
+ document.getElementById("login").style.display="none";app.style.display="block";
+ welcome.innerText="Welcome, "+(profile?.name||user.email);
+ balance.innerText=Number(profile?.balance||0).toLocaleString();
+ dphone.value=profile?.phone||"";aphone.value=profile?.phone||"";drawNets();
+}
+async function refreshBalance(){
+ let {data}=await sb.from("profiles").select("balance").eq("id",user.id).single();
+ balance.innerText=Number(data?.balance||0).toLocaleString();
+}
+async function logout(){await sb.auth.signOut();location.reload()}
 function show(x){data.style.display=x=="data"?"block":"none";air.style.display=x=="air"?"block":"none";tdata.className="tab "+(x=="data"?"active":"");tair.className="tab "+(x=="air"?"active":"")}
 function drawNets(){
  nets.innerHTML=NETS.map(n=>`<div class="net ${network==n[0]?'sel':''}" onclick="network='${n[0]}';filter='ALL';selected=null;drawNets();render()">${n[1]}</div>`).join("");
@@ -51,13 +85,26 @@ function render(){
   let id=p.service+"|"+p.value;
   return `<div class="plan ${selected&&selected.id==id?'sel':''}" onclick="selectPlan('${p.service}','${p.value}',${p.price},'${size}')"><div class="size">${size}</div><div class="valid">${valid}</div><div class="price">₦${p.price.toLocaleString()}</div><span class="badge">${p.type}</span></div>`;
  }).join(""):"No plan available now";
- buyBtn.innerText=selected?`BUY ${selected.size} - ₦${selected.price.toLocaleString()}`:"SELECT PLAN";
+ buyBtn.innerText=selected?`BUY ${selected.size} - ₦${selected.price.toLocaleString()} FROM WALLET`:"SELECT PLAN";
 }
 function selectPlan(service,value,price,size){selected={id:service+"|"+value,service,value,price,size};render()}
-aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamount.value).toLocaleString()+" (No fee)"):"";
-function pay(price,cb){let ref="LGD"+Date.now();PaystackPop.setup({key:pk,email:user.email,amount:price*100,ref:ref,callback:r=>cb(r.reference),onClose:()=>alert("Payment cancelled")}).openIframe()}
-async function deliver(body){alert("Payment successful, delivering...");let r=await fetch("/api/buy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j=await r.json();alert(j.message||j.status||JSON.stringify(j))}
-function buyData(){if(!selected)return alert("Select plan first");if(dphone.value.length<11)return alert("Enter correct phone");pay(selected.price,ref=>deliver({reference:ref,phone:dphone.value,service:selected.service,value:selected.value,type:"data"}))}
-function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");pay(amt,ref=>deliver({reference:ref,phone:aphone.value,service:anet,type:"airtime",amount:amt}))}
-start();
+aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamount.value).toLocaleString()+" from wallet"):"";
+async function token(){let {data}=await sb.auth.getSession();return data.session.access_token}
+function fundWallet(){
+ let amt=Number(fundAmount.value);if(amt<100)return alert("Minimum fund na ₦100");
+ PaystackPop.setup({key:pk,email:user.email,amount:amt*100,ref:"FUND"+Date.now(),
+ metadata:{user_id:user.id},
+ callback:async r=>{
+  let res=await fetch("/api/fund",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify({reference:r.reference})});
+  let j=await res.json();alert(j.status?"Wallet funded ✅":"Failed: "+JSON.stringify(j));refreshBalance();
+ },onClose:()=>alert("Payment cancelled")}).openIframe();
+}
+async function deliver(body){
+ if(!confirm("Collect money from wallet?"))return;
+ let r=await fetch("/api/buy",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify(body)});
+ let j=await r.json();alert(j.status?"Successful ✅":(j.error||JSON.stringify(j)));refreshBalance();
+}
+function buyData(){if(!selected)return alert("Select plan first");if(dphone.value.length<11)return alert("Enter correct phone");deliver({phone:dphone.value,service:selected.service,value:selected.value,type:"data"})}
+function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");deliver({phone:aphone.value,service:anet,type:"airtime",amount:amt})}
+init();
 </script></body></html>

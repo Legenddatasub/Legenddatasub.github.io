@@ -1,27 +1,63 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LEGEND DATA SUB</title><script src="https://js.paystack.co/v1/inline.js"></script>
-<style>body{font-family:Arial;background:#07111f;color:#fff;margin:0;padding:16px}input,select,button{width:100%;padding:14px;margin:7px 0;border-radius:10px;border:0;font-size:16px}button{background:#00c853;color:#fff;font-weight:bold}.card{background:#10233d;padding:16px;border-radius:16px;margin:12px 0}.plan{background:#fff;color:#111}.tab{width:48%;background:#1e3a5f}.active{background:#00c853}</style></head>
-<body><h1>👑 LEGEND DATA SUB</h1><p>Cheap Data & Airtime, Instant Delivery</p>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;background:#050b16;color:#fff;margin:0;padding:16px}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:12px;border:0;font-size:16px}
+button{background:#00c853;color:#fff;font-weight:bold}.card{background:#0d1b2e;padding:16px;border-radius:16px;margin:12px 0}
+.tab{width:48%;background:#13263f}.active{background:#00c853!important}
+.nets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.net{background:#0d1b2e;border:2px solid #1e3a5f;border-radius:14px;padding:12px 4px;text-align:center;font-weight:bold;cursor:pointer}
+.net.sel{border-color:#00c853;background:#0f2f22}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
+.filter{width:auto;white-space:nowrap;background:#13263f;padding:10px 16px;border-radius:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.plan{background:#0d1b2e;border:2px solid #1e3a5f;border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer}
+.plan.sel{border-color:#00c853;background:#0f2f22}
+.size{font-size:19px;font-weight:bold}.valid{color:#9fb3c8;font-size:12px;margin:4px 0}
+.price{font-weight:bold}.badge{display:inline-block;background:#13263f;color:#7ee2a8;font-size:10px;padding:3px 7px;border-radius:10px;margin-top:6px}
+</style></head><body>
+<h1>👑 LEGEND DATA SUB</h1><p>Cheap Data & Airtime, Instant Delivery</p>
 <div id="login" class="card"><h2>Login</h2><input id="name" placeholder="Your name"><input id="email" placeholder="Email"><input id="myphone" placeholder="Your phone number"><button onclick="login()">LOGIN</button></div>
-<div id="app" style="display:none"><div class="card"><b id="welcome"></b><button onclick="logout()">Logout</button></div>
-<button class="tab active" id="tdata" onclick="show('data')">DATA</button><button class="tab" id="tair" onclick="show('air')">AIRTIME</button>
-<div id="data"><select id="network" onchange="render()"><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="etisalat">T2</option></select><input id="dphone" placeholder="Phone to receive data"><div id="plans">Loading plans...</div></div>
-<div id="air" style="display:none"><select id="anet"><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="etisalat">T2</option></select><input id="aphone" placeholder="Phone to receive airtime"><input id="aamount" type="number" placeholder="Airtime amount e.g. 500"><p id="aprice"></p><button onclick="buyAirtime()">BUY AIRTIME</button></div></div>
+<div id="app" style="display:none">
+<div class="card"><b id="welcome"></b><button onclick="logout()">Logout</button></div>
+<button class="tab active" id="tdata" onclick="show('data')">DATA</button> <button class="tab" id="tair" onclick="show('air')">AIRTIME</button>
+<div id="data"><h3>Select Network</h3><div class="nets" id="nets"></div>
+<div class="filters" id="filters"></div><input id="dphone" placeholder="Phone to receive data">
+<div class="grid" id="plans">Loading plans...</div>
+<button id="buyBtn" onclick="buyData()">SELECT PLAN</button></div>
+<div id="air" style="display:none"><h3>Select Network</h3><div class="nets" id="anets"></div>
+<input id="aphone" placeholder="Phone to receive airtime"><input id="aamount" type="number" placeholder="Airtime amount e.g. 500">
+<p id="aprice"></p><button onclick="buyAirtime()">BUY AIRTIME</button></div></div>
 <script>
-let user=JSON.parse(localStorage.getItem("legendUser")||"null"),plans=[],pk="";
+let user=JSON.parse(localStorage.getItem("legendUser")||"null"),plans=[],pk="",network="mtn",anet="mtn",filter="ALL",selected=null;
+const NETS=[["mtn","MTN"],["glo","GLO"],["airtel","AIRTEL"],["etisalat","T2"]];
 fetch("/api/config").then(r=>r.json()).then(j=>pk=j.paystackPublicKey);
 fetch("/api/plans").then(r=>r.json()).then(j=>{plans=j.plans;render()});
-function login(){user={name:nameEl.value,email:emailEl.value,phone:myphone.value};if(!user.name||!user.email)return alert("Enter name and email");localStorage.setItem("legendUser",JSON.stringify(user));start()}
-const nameEl=document.getElementById("name"),emailEl=document.getElementById("email");
-function start(){if(!user)return;loginDiv.style.display="none";app.style.display="block";welcome.innerText="Welcome, "+user.name;dphone.value=user.phone;aphone.value=user.phone}
-const loginDiv=document.getElementById("login");start();
+function login(){user={name:document.getElementById("name").value,email:document.getElementById("email").value,phone:myphone.value};if(!user.name||!user.email)return alert("Enter name and email");localStorage.setItem("legendUser",JSON.stringify(user));start()}
+function start(){if(!user)return;document.getElementById("login").style.display="none";app.style.display="block";welcome.innerText="Welcome, "+user.name;dphone.value=user.phone;aphone.value=user.phone;drawNets()}
 function logout(){localStorage.removeItem("legendUser");location.reload()}
 function show(x){data.style.display=x=="data"?"block":"none";air.style.display=x=="air"?"block":"none";tdata.className="tab "+(x=="data"?"active":"");tair.className="tab "+(x=="air"?"active":"")}
-function render(){let n=network.value;let list=plans.filter(p=>p.service.startsWith(n));plansDiv.innerHTML=list.length?list.map((p,i)=>`<div class="card"><b>${p.name}</b><br>${p.service}<h3>₦${p.price}</h3><button onclick="buyData('${p.service}','${p.value}',${p.price})">BUY NOW</button></div>`).join(""):"No plan available now"}
-const plansDiv=document.getElementById("plans");
-aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+(Number(aamount.value)+50)):"";
+function drawNets(){
+ nets.innerHTML=NETS.map(n=>`<div class="net ${network==n[0]?'sel':''}" onclick="network='${n[0]}';filter='ALL';selected=null;drawNets();render()">${n[1]}</div>`).join("");
+ anets.innerHTML=NETS.map(n=>`<div class="net ${anet==n[0]?'sel':''}" onclick="anet='${n[0]}';drawNets()">${n[1]}</div>`).join("");
+}
+function render(){
+ let list=plans.filter(p=>network=="etisalat"?(p.service.startsWith("etisalat")||p.service.startsWith("t2")):p.service.startsWith(network));
+ let types=["ALL",...new Set(list.map(p=>p.type))];
+ filters.innerHTML=types.map(t=>`<button class="filter ${filter==t?'active':''}" onclick="filter='${t}';selected=null;render()">${t=="ALL"?"All Plans":t}</button>`).join("");
+ if(filter!="ALL")list=list.filter(p=>p.type==filter);
+ document.getElementById("plans").innerHTML=list.length?list.map(p=>{
+  let parts=String(p.name).split("-"),size=parts[0].trim(),valid=(parts[1]||"30days").trim();
+  let id=p.service+"|"+p.value;
+  return `<div class="plan ${selected&&selected.id==id?'sel':''}" onclick="selectPlan('${p.service}','${p.value}',${p.price},'${size}')"><div class="size">${size}</div><div class="valid">${valid}</div><div class="price">₦${p.price.toLocaleString()}</div><span class="badge">${p.type}</span></div>`;
+ }).join(""):"No plan available now";
+ buyBtn.innerText=selected?`BUY ${selected.size} - ₦${selected.price.toLocaleString()}`:"SELECT PLAN";
+}
+function selectPlan(service,value,price,size){selected={id:service+"|"+value,service,value,price,size};render()}
+aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamount.value).toLocaleString()+" (No fee)"):"";
 function pay(price,cb){let ref="LGD"+Date.now();PaystackPop.setup({key:pk,email:user.email,amount:price*100,ref:ref,callback:r=>cb(r.reference),onClose:()=>alert("Payment cancelled")}).openIframe()}
 async function deliver(body){alert("Payment successful, delivering...");let r=await fetch("/api/buy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j=await r.json();alert(j.message||j.status||JSON.stringify(j))}
-function buyData(service,value,price){if(dphone.value.length<11)return alert("Enter correct phone");pay(price,ref=>deliver({reference:ref,phone:dphone.value,service,value,type:"data"}))}
-function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");pay(amt+50,ref=>deliver({reference:ref,phone:aphone.value,service:anet.value,type:"airtime",amount:amt}))}
+function buyData(){if(!selected)return alert("Select plan first");if(dphone.value.length<11)return alert("Enter correct phone");pay(selected.price,ref=>deliver({reference:ref,phone:dphone.value,service:selected.service,value:selected.value,type:"data"}))}
+function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");pay(amt,ref=>deliver({reference:ref,phone:aphone.value,service:anet,type:"airtime",amount:amt}))}
+start();
 </script></body></html>

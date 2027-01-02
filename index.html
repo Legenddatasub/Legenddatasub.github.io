@@ -28,7 +28,7 @@ button{background:#00c853;color:#fff;font-weight:bold}.card{background:#0d1b2e;p
 <div id="app" style="display:none">
 <div class="card"><b id="welcome"></b><h2>Wallet: ₦<span id="balance">0</span></h2>
 <input id="fundAmount" type="number" placeholder="Fund amount e.g. 1000">
-<button onclick="fundWallet()">FUND WALLET</button>
+<button onclick="fundWallet()">FUND WALLET</button><button onclick="verifyFund()" style="background:#13263f">I HAVE PAID - VERIFY</button>
 <button onclick="logout()" style="background:#13263f">Logout</button></div>
 <button class="tab active" id="tdata" onclick="show('data')">DATA</button> <button class="tab" id="tair" onclick="show('air')">AIRTIME</button>
 <div id="data"><h3>Select Network</h3><div class="nets" id="nets"></div>
@@ -90,7 +90,8 @@ function render(){
 function selectPlan(service,value,price,size){selected={id:service+"|"+value,service,value,price,size};render()}
 aamount.oninput=()=>aprice.innerText=aamount.value?("You pay: ₦"+Number(aamount.value).toLocaleString()+" from wallet"):"";
 async function token(){let {data}=await sb.auth.getSession();return data.session.access_token}
-function fundWallet(){alert("Paystack:"+typeof PaystackPop+" pk:"+pk);window.onerror=function(m){alert("ERR:"+m)};
+async function verifyFund(){let ref=prompt("Paste reference",localStorage.getItem("pendingRef")||"");if(!ref)return;let res=await fetch("/api/fund",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify({reference:ref.trim()})});let j=await res.json();alert(j.status?"Wallet funded ✅":"Failed: "+JSON.stringify(j));refreshBalance()}
+ function fundWallet(){alert("Paystack:"+typeof PaystackPop+" pk:"+pk);window.onerror=function(m){alert("ERR:"+m)};
  let amt=Number(fundAmount.value);if(amt<100)return alert("Minimum fund na ₦100");alert("email:"+user.email+" amt:"+amt);
  new PaystackPop().newTransaction({key:'pk_live_d3b1560ec400005b7a23582cb783a22cb8b24fa7',email:user.email,amount:amt*100, reference:"FUND"+Date.now(),
  metadata:{user_id:user.id},

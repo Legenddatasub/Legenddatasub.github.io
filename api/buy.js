@@ -6,7 +6,7 @@ export default async function handler(req,res){
  if(!user.id)return res.status(401).json({error:"Login first"});
  const {phone,service,value,type,amount}=req.body||{};
  let price,plan=value,amt="";
- if(type==="airtime"){price=Number(amount);plan="";amt=amount;}
+ if(type==="airtime"){price=Number(amount);plan=String(amount);amt=amount;}
  else{
   const r=await fetch("https://api.gsubz.com/api/plans/?service="+service);
   const j=await r.json();const p=(j.plans||[]).find(x=>String(x.value)===String(value));

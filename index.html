@@ -122,8 +122,7 @@ function fundWallet(){
 async function deliver(body){
  if(!confirm("Collect money from wallet?"))return;
  let r=await fetch("/api/buy",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify(body)});
- let j=await r.json();alert(j.status?"Successful ✅":(j.error||JSON.stringify(j)));refreshBalance();
-}
+ let j=await r.json();alert(j.status?"Successful ✅":(j.error+" "+JSON.stringify(j.details||j)));refreshBalance();
 function buyData(){if(!selected)return alert("Select plan first");if(dphone.value.length<11)return alert("Enter correct phone");deliver({phone:dphone.value,service:selected.service,value:selected.value,type:"data"})}
 function buyAirtime(){let amt=Number(aamount.value);if(aphone.value.length<11||amt<50)return alert("Enter phone and amount from ₦50");deliver({phone:aphone.value,service:anet,type:"airtime",amount:amt})}
 init();
